@@ -38,6 +38,12 @@ def validate(values):
         raise ValueError("BUILD_MODULES must be true or false")
     if values.get("LLVM_VERSION") not in ("14", "15", "16", "17", "18", "19"):
         raise ValueError("Unsupported Ubuntu LLVM version")
+    devices = values.get("ANYKERNEL_DEVICES", "")
+    if devices.strip():
+        names = [d.strip() for d in devices.split(",")]
+        if (len(names) > 32 or len(names) != len(set(names))
+                or any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", d) for d in names)):
+            raise ValueError("ANYKERNEL_DEVICES must contain unique device codenames")
     extra = values.get("EXTRA_CONFIG", "")
     if len(extra) > 16384:
         raise ValueError("EXTRA_CONFIG exceeds 16 KiB")

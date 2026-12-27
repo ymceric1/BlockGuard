@@ -43,6 +43,11 @@ on:
         default: false
         type: boolean
 
+      anykernel_devices:
+        description: "AnyKernel3 允许的设备代号，逗号分隔；留空不打包"
+        default: ""
+        type: string
+
 permissions:
   contents: read
 
@@ -60,6 +65,7 @@ jobs:
       EXTRA_CONFIG: ${{ inputs.extra_config }}
       IMAGE_TARGET: ${{ inputs.image_target }}
       BUILD_MODULES: ${{ inputs.build_modules }}
+      ANYKERNEL_DEVICES: ${{ inputs.anykernel_devices }}
     steps:
       - name: Check out BlockGuard
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

@@ -6,6 +6,7 @@ project=$(cd "$(dirname "$0")/.." && pwd)
 : "${BUILD_ROOT:?BUILD_ROOT must name a disposable build directory}"
 export KERNEL_URL KERNEL_REF KERNEL_SUBDIR DEFCONFIG TOOLCHAIN_URL EXTRA_CONFIG
 export IMAGE_TARGET BUILD_MODULES LLVM_VERSION
+export ANYKERNEL_DEVICES="${ANYKERNEL_DEVICES:-}"
 python3 "$project/scripts/cloud-build-inputs.py"
 mkdir -p "$BUILD_ROOT/artifacts"
 build=$(realpath "$BUILD_ROOT")
@@ -81,8 +82,22 @@ if [[ "$BUILD_MODULES" == true ]]; then
   "${km[@]}" INSTALL_MOD_PATH="$build/modules" INSTALL_MOD_STRIP=1 DEPMOD=true modules_install
   tar -czf "$artifact/modules.tar.gz" -C "$build/modules" .
 fi
-# Copy the effective configuration before generating checksums.
+# Copy the effective configuration before packaging.
 cp "$obj/.config" "$artifact/kernel.config"
+kernel_release=$("${km[@]}" --no-print-directory -s kernelrelease)
+if [[ -n "${ANYKERNEL_DEVICES//[[:space:]]/}" ]]; then
+  ak3_commit=$(python3 "$project/scripts/anykernel-pin.py")
+  git init "$build/anykernel3"
+  git -C "$build/anykernel3" remote add origin https://github.com/osm0sis/AnyKernel3.git
+  git -C "$build/anykernel3" fetch --depth=1 origin "$ak3_commit"
+  git -C "$build/anykernel3" checkout --detach FETCH_HEAD
+  run_id="${GITHUB_RUN_NUMBER:-local}-${GITHUB_RUN_ATTEMPT:-1}"
+  python3 "$project/scripts/package-anykernel.py" \
+    --template "$build/anykernel3" --image "$artifact/$IMAGE_TARGET" \
+    --config "$artifact/kernel.config" --build-info "$artifact/build-info.txt" \
+    --kernel-release="$kernel_release" --devices "$ANYKERNEL_DEVICES" \
+    --output "$artifact/BlockGuard-AnyKernel3-$run_id.zip"
+fi
 (
   cd "$artifact"
   find . -type f ! -name SHA256SUMS ! -name build.log -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
@@ -92,10 +107,16 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "### BlockGuard kernel build completed"
     echo
     echo "- Source commit: $(git -C "$repo" rev-parse HEAD)"
-    echo "- Kernel release: $(make -s -C "$src" O="$obj" ARCH=arm64 kernelrelease)"
+    echo "- Kernel release: $kernel_release"
     echo "- Image: $IMAGE_TARGET"
     echo "- BlockGuard is built in and enabled in CONFIG_LSM."
+    if [[ -n "${ANYKERNEL_DEVICES//[[:space:]]/}" ]]; then
+      echo "- AnyKernel3 ZIP: enabled for device codenames $ANYKERNEL_DEVICES"
+      echo "- Installer targets active-slot boot and preserves its ramdisk."
+    else
+      echo "- AnyKernel3 ZIP: disabled (device codenames not supplied)."
+    fi
     echo "- Download the artifact on this run page."
-    echo "- This output is a kernel image. It does not include a device boot.img or KernelSU unless present in the input source."
+    echo "- KernelSU is included only if present and enabled in the input source."
   } >> "$GITHUB_STEP_SUMMARY"
 fi

@@ -25,7 +25,7 @@ class InputsTest(unittest.TestCase):
 
     def test_toolchain_and_nested_source(self):
         v = self.values()
-        v.update(KERNEL_SUBDIR="common", TOOLCHAIN_URL="https://example.com/clang.tar.xz",
+        v.update(ANYKERNEL_DEVICES="test_a,test_b", KERNEL_SUBDIR="common", TOOLCHAIN_URL="https://example.com/clang.tar.xz",
                  IMAGE_TARGET="Image.lz4", BUILD_MODULES="true",
                  EXTRA_CONFIG='CONFIG_LOCALVERSION="-test"; touch /tmp/injected')
         with self.assertRaises(ValueError):
@@ -45,6 +45,8 @@ class InputsTest(unittest.TestCase):
             ("IMAGE_TARGET", "Image; uname"),
             ("EXTRA_CONFIG", "CONFIG_SECURITY_BLOCKGUARD=n\n$(id)"),
             ("BUILD_MODULES", "yes"),
+            ("ANYKERNEL_DEVICES", "device;id"),
+            ("ANYKERNEL_DEVICES", "same,same"),
         ):
             with self.subTest(key=key, value=bad):
                 v = self.values()

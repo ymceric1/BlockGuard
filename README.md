@@ -26,4 +26,9 @@ Go 测试、WebUI 360/980 宽度交互测试已通过。Android 12 / 5.10 的 GK
 开发进度和剩余工作参见 HANDOFF.md。项目使用 GPL-2.0-only。
 
 ## GitHub Actions 云端内核构建
-在 Actions → Build BlockGuard kernel → Run workflow 填写源码地址和分支即可启动云端编译。参数、工具链要求和产物说明见 [云端构建指南](docs/cloud-build.md)。
+在 Actions → Build BlockGuard kernel → Run workflow 填写源码地址和分支即可启动云端编译。填写 anykernel_devices 可同时生成带设备检查的 AnyKernel3 测试包。参数、工具链要求和产物说明见 [云端构建指南](docs/cloud-build.md)。
+
+
+AnyKernel3 安装包、KernelSU 管理模块 ZIP 和原始内核镜像是不同产物。AnyKernel3 包只替换当前槽位 boot 内核，测试前需要确认设备兼容性并备份启动镜像。源码和打包测试通过不代表真机可启动。测试说明见构建指南。
+
+第三方打包框架来源为 [osm0sis/AnyKernel3](https://github.com/osm0sis/AnyKernel3)，由工作流按固定提交下载，分发包保留上游工具及其许可证。BlockGuard 源码许可证见 LICENSE。

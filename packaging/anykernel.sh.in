@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# BlockGuard kernel-only installer using the upstream AnyKernel3 framework.
+properties() { '
+kernel.string=BlockGuard test kernel
+do.devicecheck=1
+do.modules=0
+do.systemless=0
+do.cleanup=1
+do.cleanuponabort=0
+@DEVICES@
+supported.versions=
+supported.patchlevels=
+supported.vendorpatchlevels=
+'; }
+
+BLOCK=boot;
+IS_SLOT_DEVICE=auto;
+SLOT_SELECT=active;
+RAMDISK_COMPRESSION=auto;
+PATCH_VBMETA_FLAG=0;
+NO_VBMETA_PARTITION_PATCH=1;
+
+. tools/ak3-core.sh;
+
+ui_print "BlockGuard kernel test package";
+ui_print "Back up the original boot image before testing.";
+ui_print "Target: current slot boot partition";
+split_boot;
+flash_boot;
