@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config SECURITY_BLOCKGUARD
+	bool "BlockGuard device and path access control"
+	depends on SECURITY && PROC_FS
+	help
+	  Stackable LSM for Android. Preserve the Android app or shell UID
+	  across su, and apply a per-UID policy to file and block device I/O.
+	  Include blockguard after selinux in CONFIG_LSM. No user data I/O
+	  is restricted until the boot controller publishes a policy.

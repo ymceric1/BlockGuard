@@ -1,0 +1,6 @@
+id=blockguard
+name=BlockGuard · 块设备保护
+version=v0.1.0
+versionCode=100
+author=BlockGuard
+description=按应用与模板控制块设备、特殊路径的读写。需要 BlockGuard 内核后端，实际状态请在 WebUI 查看。

@@ -1,0 +1,15 @@
+#!/bin/busybox sh
+export PATH=/bin
+/bin/busybox --install -s /bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /data/adb/modules/blockguard /data/system /sandbox /sandbox2
+echo 'me.weishu.kernelsu 10001 0 /data/user/0/me.weishu.kernelsu' >/data/system/packages.list
+echo hello >/sandbox/data
+touch /sandbox2/free /guest-only
+ln -s /sandbox/data /link
+mknod /dev/alias b 1 0
+bgctl boot && /check
+cat /proc/blockguard
+poweroff -f
