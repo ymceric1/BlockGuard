@@ -26,8 +26,10 @@ release: test all
 test:
 	$(GO) vet ./...
 	$(GO) test ./...
-	python3 -m py_compile scripts/integrate.py scripts/package.py
+	python3 -m py_compile scripts/integrate.py scripts/package.py scripts/cloud-build-inputs.py
+	python3 -m unittest discover -s tests -p 'test_*.py'
 	for script in module/*.sh; do sh -n "$$script" || exit 1; done
+	for script in scripts/*.sh tests/qemu/run.sh; do bash -n "$$script" || exit 1; done
 	node --check module/webroot/app.js
 
 test-ui: preview

@@ -1,0 +1,97 @@
+name: Build BlockGuard kernel
+run-name: Kernel build · ${{ inputs.kernel_ref }} · ${{ github.run_number }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_url:
+        description: "内核 Git HTTPS 地址（公开仓库）"
+        required: true
+        default: https://github.com/aosp-mirror/kernel_common.git
+        type: string
+      kernel_ref:
+        description: "分支、标签或完整提交 SHA"
+        required: true
+        default: android13-5.15
+        type: string
+      kernel_subdir:
+        description: "源码中内核根目录，相对于仓库"
+        default: "."
+        type: string
+      defconfig:
+        description: "ARM64 defconfig 文件名，相对于 arch/arm64/configs"
+        default: gki_defconfig
+        type: string
+      llvm_version:
+        description: "Ubuntu LLVM 主版本，使用自定义工具链时忽略"
+        default: "18"
+        type: choice
+        options: ["14", "15", "16", "17", "18", "19"]
+      toolchain_url:
+        description: "可选 LLVM tar.gz/tar.xz HTTPS 地址，归档需含 bin/clang"
+        type: string
+      extra_config:
+        description: "可选配置，多行 CONFIG_NAME=value，不支持 shell 命令"
+        type: string
+      image_target:
+        description: "内核镜像 make 目标"
+        default: Image
+        type: choice
+        options: [Image, Image.gz, Image.lz4]
+      build_modules:
+        description: "同时编译并打包全部内核模块"
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      KERNEL_URL: ${{ inputs.kernel_url }}
+      KERNEL_REF: ${{ inputs.kernel_ref }}
+      KERNEL_SUBDIR: ${{ inputs.kernel_subdir }}
+      DEFCONFIG: ${{ inputs.defconfig }}
+      LLVM_VERSION: ${{ inputs.llvm_version }}
+      TOOLCHAIN_URL: ${{ inputs.toolchain_url }}
+      EXTRA_CONFIG: ${{ inputs.extra_config }}
+      IMAGE_TARGET: ${{ inputs.image_target }}
+      BUILD_MODULES: ${{ inputs.build_modules }}
+    steps:
+      - name: Check out BlockGuard
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Prepare log directory
+        run: |
+          echo "BUILD_ROOT=$RUNNER_TEMP/blockguard-kernel" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/blockguard-kernel/artifacts"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends             bc bison flex build-essential libssl-dev libelf-dev libncurses-dev             dwarves cpio rsync xz-utils zstd lz4 zip file curl git python3             gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+          if [[ -z "$TOOLCHAIN_URL" ]]; then
+            sudo apt-get install -y --no-install-recommends               "clang-$LLVM_VERSION" "lld-$LLVM_VERSION" "llvm-$LLVM_VERSION"
+          fi
+
+      - name: Fetch source, integrate BlockGuard and build
+        shell: bash
+        run: |
+          set -o pipefail
+          bash scripts/cloud-build-kernel.sh 2>&1 | tee "$BUILD_ROOT/artifacts/build.log"
+
+      - name: Upload build outputs and failure logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: blockguard-kernel-${{ github.run_number }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/blockguard-kernel/artifacts/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

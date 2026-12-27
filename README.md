@@ -24,3 +24,6 @@ Go 测试、WebUI 360/980 宽度交互测试已通过。Android 12 / 5.10 的 GK
 已存在的映射、特权服务代理与完全不受限的内核级攻击仍需评估。
 
 开发进度和剩余工作参见 HANDOFF.md。项目使用 GPL-2.0-only。
+
+## GitHub Actions 云端内核构建
+在 Actions → Build BlockGuard kernel → Run workflow 填写源码地址和分支即可启动云端编译。参数、工具链要求和产物说明见 [云端构建指南](docs/cloud-build.md)。

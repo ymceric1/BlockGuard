@@ -44,7 +44,7 @@ def main():
         archive(out / f"BlockGuard-{VERSION}.zip", entries)
     elif args.kind == "source":
         files = [ROOT / f for f in ("README.md", "AGENTS.md", "LICENSE", ".gitignore", "go.mod", "Makefile")]
-        for d in ("cmd", "docs", "kernel", "module", "scripts", "tests"):
+        for d in (".github", "cmd", "docs", "kernel", "module", "scripts", "tests"):
             files.extend(tree(ROOT / d))
         archive(out / f"BlockGuard-{VERSION}-source.zip", [(f.relative_to(ROOT), f) for f in files])
     else:
