@@ -37,8 +37,9 @@ if [[ -n "$TOOLCHAIN_URL" ]]; then
   curl --fail --location --retry 3 --proto '=https' --proto-redir '=https'     --max-time 1800 "$TOOLCHAIN_URL" -o "$build/toolchain.tar"
   mkdir -p "$build/toolchain"
   tar --extract --file "$build/toolchain.tar" --directory "$build/toolchain"     --no-same-owner --no-same-permissions
-  mapfile -t compilers < <(find "$build/toolchain" -type f -path '*/bin/clang' | sort)
+  mapfile -t compilers < <(find "$build/toolchain" -path '*/bin/clang' \( -type f -o -type l \) | sort)
   [[ ${#compilers[@]} -eq 1 ]] || { echo "Expected exactly one bin/clang in toolchain archive"; exit 1; }
+  [[ -x "${compilers[0]}" ]] || { echo "Toolchain clang is not executable"; exit 1; }
   export PATH="$(dirname "${compilers[0]}"):$PATH"
 else
   export PATH="/usr/lib/llvm-$LLVM_VERSION/bin:$PATH"
